@@ -1,4 +1,4 @@
-#include "Degree_Seperators_2.h"
+#include "Degree_Separators_2.h"
 #include "Common.h"
 #include <bits/stdc++.h>
 
@@ -105,7 +105,7 @@ vector<Pt> solve(const vector<Pt>& pts, int r) {
 
 }
 
-vector<pair<int, int>> Degree_Seperators_2::solve(
+vector<pair<int, int>> Degree_Separators_2::solve(
     const vector<pair<int, int>>& pts, int r) {
 
     vector<Pt> points = pts;

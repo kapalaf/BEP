@@ -1,4 +1,4 @@
-#include "Basic_Seperators.h"
+#include "Basic_Separators.h"
 #include "Common.h"
 #include <bits/stdc++.h>
 
@@ -50,7 +50,7 @@ vector<Pt> solve(const vector<Pt>& pts, int r, int a, int b) {
 
 }
 
-vector<pair<int, int>> Basic_Seperators::solve(
+vector<pair<int, int>> Basic_Separators::solve(
     const vector<pair<int, int>>& pts, int r) {
 
     vector<Pt> points = pts;

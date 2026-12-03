@@ -1,4 +1,4 @@
-#include "Median_Seperators.h"
+#include "Median_Separators.h"
 #include "Common.h"
 #include <bits/stdc++.h>
 
@@ -46,7 +46,7 @@ vector<Pt> solve(const vector<Pt>& pts, int r) {
 
 }
 
-vector<pair<int, int>> Median_Seperators::solve(
+vector<pair<int, int>> Median_Separators::solve(
     const vector<pair<int, int>>& pts, int r) {
 
     vector<Pt> points = pts;

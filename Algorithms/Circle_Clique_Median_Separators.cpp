@@ -1,4 +1,4 @@
-#include "Clique_Median_Seperator.h"
+#include "Circle_Clique_Median_Separators.h"
 #include "Common.h"
 #include <bits/stdc++.h>
 
@@ -16,10 +16,8 @@ int median(const vector<Pt>& pts) {
 
 vector<Pt> solve(const vector<Pt>& pts, int r);
 
-// Split separator points into cliques (every pair inside a clique conflicts),
-// so at most one point per clique can be in an independent set.
-// Points are sorted by the coordinate along the separator line and grouped greedily.
-vector<vector<Pt>> buildCliques(vector<Pt> sep, int r) {
+
+vector<vector<Pt>> buildCliques(vector<Pt> sep, int s, int r) {
     sort(sep.begin(), sep.end(), [](const Pt& a, const Pt& b) {
         if (a.second != b.second) return a.second < b.second;
         return a.first < b.first;
@@ -27,34 +25,40 @@ vector<vector<Pt>> buildCliques(vector<Pt> sep, int r) {
 
     vector<vector<Pt>> cliques;
 
+    vector<Pt> leftClique, rightClique;
+    long long y0 = -2*r;
+
     for (int i = 0; i < sep.size(); i++) {
-        bool placed = false;
 
-        if (!cliques.empty()) {
-            vector<Pt>& cur = cliques.back();
-            bool ok = true;
-
-            for (int j = 0; j < cur.size(); j++) {
-                if (!conflict(sep[i], cur[j], r)) {
-                    ok = false;
-                    break;
-                }
+        if (sep[i].second - y0 > r) {
+            if (!leftClique.empty()){
+                cliques.push_back(move(leftClique));
             }
 
-            if (ok) {
-                cur.push_back(sep[i]);
-                placed = true;
+            if (!rightClique.empty()){
+                cliques.push_back(move(rightClique));
             }
+
+            y0 = sep[i].second;
         }
 
-        if (!placed) {
-            cliques.push_back({sep[i]});
+        if (sep[i].first < s) {
+            leftClique.push_back(sep[i]);
+        } else {
+            rightClique.push_back(sep[i]);
         }
+    }
+
+    if (!leftClique.empty()){
+        cliques.push_back(move(leftClique));
+    }
+
+    if (!rightClique.empty()){
+        cliques.push_back(move(rightClique));
     }
 
     return cliques;
 }
-
 
 vector<Pt> solve(const vector<Pt>& pts, int r) {
     if (pts.empty()) return {};
@@ -75,7 +79,7 @@ vector<Pt> solve(const vector<Pt>& pts, int r) {
         }
     }
 
-    vector<vector<Pt>> cliques = buildCliques(sep, r);
+    vector<vector<Pt>> cliques = buildCliques(sep, s, r);
 
     vector<Pt> best, chosen;
 
@@ -88,7 +92,7 @@ vector<Pt> solve(const vector<Pt>& pts, int r) {
 
 }
 
-vector<pair<int, int>> Clique_Median_Seperator::solve(
+vector<pair<int, int>> Circle_Clique_Median_Separator::solve(
     const vector<pair<int, int>>& pts, int r) {
 
     vector<Pt> points = pts;
