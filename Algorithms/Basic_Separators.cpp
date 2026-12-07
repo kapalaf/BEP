@@ -20,18 +20,7 @@ vector<Pt> solve(const vector<Pt>& pts, int r, int a, int b) {
 
     vector<Pt> sep, left, right;
 
-    for (int i = 0; i < pts.size(); i++) {
-        const Pt& p = pts[i];
-        if (onSeparator(p, s, r)) {
-            sep.push_back(p);
-        }
-        else if (p.first < s) {
-            left.push_back(p);
-        }
-        else {
-            right.push_back(p);
-        }
-    }
+    partitionPoints(pts, s, r, sep, left, right);
 
     // Base case: avoid infinite recursion
     if (left.size() == pts.size() || right.size() == pts.size()) {
@@ -43,7 +32,8 @@ vector<Pt> solve(const vector<Pt>& pts, int r, int a, int b) {
     Solver recL = [&](const vector<Pt>& v) { return solve(v, r, a, s - r - 1); };
     Solver recR = [&](const vector<Pt>& v) { return solve(v, r, s + r + 1, b); };
 
-    enumerate(singletons(sep), 0, chosen, left, right, best, r, recL, recR);
+    SepInfo info;
+    enumerate(singletons(sep), 0, chosen, left, right, best, r, recL, recR, info, 0, 0);
 
     return best;
 }

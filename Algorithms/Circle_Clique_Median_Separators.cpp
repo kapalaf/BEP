@@ -9,56 +9,64 @@ namespace {
 
 typedef pair<int, int> Pt;
 
-
-int median(const vector<Pt>& pts) {
-    return pts[pts.size() / 2].first;
-}
-
 vector<Pt> solve(const vector<Pt>& pts, int r);
 
-
 vector<vector<Pt>> buildCliques(vector<Pt> sep, int s, int r) {
-    sort(sep.begin(), sep.end(), [](const Pt& a, const Pt& b) {
-        if (a.second != b.second) return a.second < b.second;
-        return a.first < b.first;
-    });
+    sortByY(sep);
 
     vector<vector<Pt>> cliques;
 
-    vector<Pt> leftClique, rightClique;
-    long long y0 = -2*r;
+    int i = 0;
+    while (i < sep.size()) {
+        vector<Pt> leftGrid, rightGrid;
 
-    for (int i = 0; i < sep.size(); i++) {
+        int y0 = sep[i].second;      // y of the first disk in this group
+        int lastY = y0;              // y of the last disk in this group
+        int minLeftX = INT_MAX;      // furthest left disk (left grid)
+        int maxRightX = INT_MIN;     // furthest right disk (right grid)
 
-        if (sep[i].second - y0 > r) {
-            if (!leftClique.empty()){
-                cliques.push_back(move(leftClique));
+        while (i < sep.size() && sep[i].second - y0 <= 173 * r / 100) {
+            if (sep[i].first < s) {
+                leftGrid.push_back(sep[i]);
+                minLeftX = min(minLeftX, sep[i].first);
+            } else {
+                rightGrid.push_back(sep[i]);
+                maxRightX = max(maxRightX, sep[i].first);
             }
-
-            if (!rightClique.empty()){
-                cliques.push_back(move(rightClique));
-            }
-
-            y0 = sep[i].second;
+            lastY = sep[i].second;
+            i++;
         }
 
-        if (sep[i].first < s) {
-            leftClique.push_back(sep[i]);
-        } else {
-            rightClique.push_back(sep[i]);
+        if (!leftGrid.empty() && !rightGrid.empty()) {
+            Pt worstLeft(minLeftX, y0);
+            Pt worstRight(maxRightX, lastY);
+
+            if (conflict(worstLeft, worstRight, r)){
+                if(leftGrid.size() > rightGrid.size()) {
+                    for (int j = 0; j < rightGrid.size(); j++) {
+                        leftGrid.push_back(rightGrid[j]);
+                    }
+                    cliques.push_back(move(leftGrid));
+                } else {
+                    for (int j = 0; j < leftGrid.size(); j++) {
+                        rightGrid.push_back(leftGrid[j]);
+                    }
+                    cliques.push_back(move(rightGrid));
+                }
+            } else {
+                cliques.push_back(move(leftGrid));
+                cliques.push_back(move(rightGrid));
+            }
+        } else if (!leftGrid.empty()) {
+            cliques.push_back(move(leftGrid));
+        } else if (!rightGrid.empty()) {
+            cliques.push_back(move(rightGrid));
         }
-    }
-
-    if (!leftClique.empty()){
-        cliques.push_back(move(leftClique));
-    }
-
-    if (!rightClique.empty()){
-        cliques.push_back(move(rightClique));
     }
 
     return cliques;
 }
+
 
 vector<Pt> solve(const vector<Pt>& pts, int r) {
     if (pts.empty()) return {};
@@ -67,25 +75,18 @@ vector<Pt> solve(const vector<Pt>& pts, int r) {
 
     vector<Pt> sep, left, right;
 
-    for (int i = 0; i < pts.size(); i++) {
-        if (onSeparator(pts[i], s, r)) {
-            sep.push_back(pts[i]);
-        }
-        else if (pts[i].first < s) {
-            left.push_back(pts[i]);
-        }
-        else {
-            right.push_back(pts[i]);
-        }
-    }
+    partitionPoints(pts, s, r, sep, left, right);
 
     vector<vector<Pt>> cliques = buildCliques(sep, s, r);
+
+    SepInfo info;
+    buildInfo(cliques, left, right, r, info);
 
     vector<Pt> best, chosen;
 
     Solver rec = [&](const vector<Pt>& v) { return solve(v, r); };
 
-    enumerate(cliques, 0, chosen, left, right, best, r, rec, rec);
+    enumerate(cliques, 0, chosen, left, right, best, r, rec, rec, info, 0, 0);
 
     return best;
 }
@@ -96,7 +97,6 @@ vector<pair<int, int>> Circle_Clique_Median_Separator::solve(
     const vector<pair<int, int>>& pts, int r) {
 
     vector<Pt> points = pts;
-
 
     return ::solve(points, r);
 }

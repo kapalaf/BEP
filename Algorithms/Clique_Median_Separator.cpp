@@ -9,19 +9,11 @@ namespace {
 
 typedef pair<int, int> Pt;
 
-
-int median(const vector<Pt>& pts) {
-    return pts[pts.size() / 2].first;
-}
-
 vector<Pt> solve(const vector<Pt>& pts, int r);
 
 
 vector<vector<Pt>> buildCliques(vector<Pt> sep, int r) {
-    sort(sep.begin(), sep.end(), [](const Pt& a, const Pt& b) {
-        if (a.second != b.second) return a.second < b.second;
-        return a.first < b.first;
-    });
+    sortByY(sep);
 
     vector<vector<Pt>> cliques;
 
@@ -61,25 +53,18 @@ vector<Pt> solve(const vector<Pt>& pts, int r) {
 
     vector<Pt> sep, left, right;
 
-    for (int i = 0; i < pts.size(); i++) {
-        if (onSeparator(pts[i], s, r)) {
-            sep.push_back(pts[i]);
-        }
-        else if (pts[i].first < s) {
-            left.push_back(pts[i]);
-        }
-        else {
-            right.push_back(pts[i]);
-        }
-    }
+    partitionPoints(pts, s, r, sep, left, right);
 
     vector<vector<Pt>> cliques = buildCliques(sep, r);
+
+    SepInfo info;
+    buildInfo(cliques, left, right, r, info);
 
     vector<Pt> best, chosen;
 
     Solver rec = [&](const vector<Pt>& v) { return solve(v, r); };
 
-    enumerate(cliques, 0, chosen, left, right, best, r, rec, rec);
+    enumerate(cliques, 0, chosen, left, right, best, r, rec, rec, info, 0, 0);
 
     return best;
 }

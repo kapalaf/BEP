@@ -1,5 +1,6 @@
 #include <bits/stdc++.h>
 #include <windows.h>
+#include "Algorithms/Common.h"
 #include "Algorithms/Basic_Approach.h"
 #include "Algorithms/Median_Separators.h"
 #include "Visualization/SvgWriter.h"
@@ -15,9 +16,39 @@
 using namespace std;
 using namespace std::chrono;
 
+// ---------------- Choose the data set (uncomment exactly one) ----------------
+
+//const string DATA_SET = "Sparse_Data";
+//const string DATA_SET = "Dense_Data";
+const string DATA_SET = "General_Data";
+//const string DATA_SET = "Yline_Data";
+//const string DATA_SET = "Xline_Data";
+
 // Time limit in ms, an algorithm that needs more is stopped and printed as "inf"
 const double TIME_LIMIT = 10000.0;
 const double INF = numeric_limits<double>::infinity();
+
+// An algorithm: number used in runAlgorithm, name in the tables, folder of the visualization
+struct Algo {
+    int id;
+    string name;
+    string folder;
+};
+
+// ---------------- Choose the algorithms (comment out the ones you do not want) ----------------
+
+vector<Algo> algos = {
+    //{0, "Basic Approach",     "output_basic_approach"},
+    //{1, "Basic Separators",   "output_basic"},
+    //{2, "Median Separators",  "output_median"},
+    //{3, "Degree Approach",    "output_degree"},
+    //{4, "Degree Separators",  "output_degree_sep"},
+    //{5, "Degree Separators 2","output_degree_sep_2"},
+    //{8, "Zero Degree Sep.",   "output_zero_degree"},
+    {6, "Clique Median Sep.", "output_clique_median"},
+    {7, "Cir-Cliq-Med Sep.",  "output_circle_clique_median"},
+    {9, "Grid-Cliq-Med Sep.", "output_grid_clique_median"},
+};
 
 string timeStr(double t) {
     if (t > TIME_LIMIT) return "inf";
@@ -28,7 +59,7 @@ string timeStr(double t) {
 
 // Reads input_t, returns false if the file does not exist
 bool readInput(int t, int& n, int& r, vector<pair<int, int>>& points) {
-    string name = "Data/input_" + to_string(t) + ".txt";
+    string name = "Data/" + DATA_SET + "/input_" + to_string(t) + ".txt";
     ifstream fin(name);
 
     if (!fin.is_open()) return false;
@@ -81,7 +112,7 @@ int childMain(int algo, int t, const string& outFile) {
     double time = duration<double, milli>(end - start).count();
 
     ofstream out(outFile);
-    out << time << " " << result.size() << endl;
+    out << time << " " << result.size() << " " << Common::recursiveCalls << endl;
     for (int i = 0; i < result.size(); i++) {
         out << result[i].first << " " << result[i].second << endl;
     }
@@ -94,8 +125,9 @@ int childMain(int algo, int t, const string& outFile) {
 // so that it can really be stopped after TIME_LIMIT.
 // Returns the time in ms and fills result.
 // If the limit is exceeded the process is killed, the result stays empty and INF is returned.
-double runLimited(int algo, int t, vector<pair<int, int>>& result) {
+double runLimited(int algo, int t, vector<pair<int, int>>& result, long long& calls) {
     result.clear();
+    calls = 0;
 
     char exe[MAX_PATH];
     GetModuleFileNameA(NULL, exe, MAX_PATH);
@@ -141,10 +173,11 @@ double runLimited(int algo, int t, vector<pair<int, int>>& result) {
         return INF;
     }
 
+
     ifstream fin(outFile);
     double time;
     int k;
-    fin >> time >> k;
+    fin >> time >> k >> calls;
 
     result.resize(k);
     for (int i = 0; i < k; i++) {
@@ -170,16 +203,25 @@ int main(int argc, char* argv[]) {
         return childMain(stoi(argv[2]), stoi(argv[3]), argv[4]);
     }
 
+    int m = algos.size();
 
-    // Go through all data sets: input_1, input_2, ..., input_m
-    for (int t = 0; ; t++) {
+    // Data for the final summary
+    vector<int> fastestCount(m, 0);     // on how many data sets the algorithm was the fastest
+    vector<double> totalTime(m, 0.0);   // sum of the times, becomes inf if one run was inf
+    vector<double> totalCalls(m, 0.0);  // sum of the calls, becomes inf if one run was inf
+    int numSets = 0;                    // number of data sets that were processed
+
+    cout << "Data set: " << DATA_SET << endl;
+
+    // Go through all data sets: input_1, input_2, ..., input_k
+    for (int t = 1; ; t++) {
         int n, r;
         vector<pair<int, int>> points;
 
         // No more data sets
         if (!readInput(t, n, r, points)) {
             if (t == 1) {
-                cerr << "Error: could not open Data/input_1.txt" << endl;
+                cerr << "Error: could not open Data/" << DATA_SET << "/input_1.txt" << endl;
                 return 1;
             }
             break;
@@ -190,102 +232,36 @@ int main(int argc, char* argv[]) {
         // File name of the visualization of this data set: output_1.svg, output_2.svg, ...
         string file = "/output_" + to_string(t) + ".svg";
 
-        // ---------------- Basic Approach ----------------
+               vector<vector<pair<int, int>>> results(m);
+        vector<double> times(m, INF);
+        vector<long long> calls(m, 0);
 
-        vector<pair<int, int>> result1;
-        double time1 = runLimited(0, t, result1);
+        // ---------------- Run all chosen algorithms ----------------
+        for (int i = 0; i < m; i++) {
+            times[i] = runLimited(algos[i].id, t, results[i], calls[i]);
 
-        if (time1 <= TIME_LIMIT) {
-            writer.write(points, result1, "Visualization/output/output_basic_approach" + file, r);
+            if (times[i] <= TIME_LIMIT) {
+                writer.write(points, results[i], "Visualization/output/" + algos[i].folder + file, r);
+            }
         }
 
-        // ---------------- Basic Separators ----------------
+        // ---------------- Update the summary data ----------------
+        numSets++;
 
-        vector<pair<int, int>> result3;
-        double time3 = runLimited(1, t, result3);
+        double best = INF;
+        for (int i = 0; i < m; i++) {
+            best = min(best, times[i]);
+            totalTime[i] += times[i];
 
-
-        if (time3 <= TIME_LIMIT) {
-            writer.write(points, result3, "Visualization/output/output_basic" + file, r);
+            if (times[i] > TIME_LIMIT) totalCalls[i] += INF;
+            else totalCalls[i] += calls[i];
         }
 
-        // ---------------- Median Separators ----------------
-
-        vector<pair<int, int>> result2;
-        double time2 = runLimited(2, t, result2);
-
-
-        if (time2 <= TIME_LIMIT) {
-            writer.write(points, result2, "Visualization/output/output_median" + file, r);
-        }
-
-        // ---------------- Degree Approach ----------------
-
-        vector<pair<int, int>> result4;
-        double time4 = runLimited(3, t, result4);
-
-
-        if (time4 <= TIME_LIMIT) {
-            writer.write(points, result4, "Visualization/output/output_degree" + file, r);
-        }
-
-        // ---------------- Degree Separators ----------------
-
-        vector<pair<int, int>> result5;
-        double time5 = runLimited(4, t, result5);
-
-
-        if (time5 <= TIME_LIMIT) {
-            writer.write(points, result5, "Visualization/output/output_degree_sep" + file, r);
-        }
-
-         // ---------------- Degree Separators 2 ---------------
-
-        vector<pair<int, int>> result6;
-        double time6 = runLimited(5, t, result6);
-
-
-        if (time6 <= TIME_LIMIT) {
-            writer.write(points, result6, "Visualization/output/output_degree_sep_2" + file, r);
-        }
-
-        // ---------------- Clique Median Separators ----------------
-
-        vector<pair<int, int>> result7;
-        double time7 = runLimited(6, t, result7);
-
-
-        if (time7 <= TIME_LIMIT) {
-            writer.write(points, result7, "Visualization/output/output_clique_median" + file, r);
-        }
-
-         // ---------------- Circle Clique Median Separators ----------------
-
-        vector<pair<int, int>> result8;
-        double time8 = runLimited(7, t, result8);
-
-
-        if (time8 <= TIME_LIMIT) {
-            writer.write(points, result8, "Visualization/output/output_circle_clique_median" + file, r);
-        }
-
-     // -----------------Zero Degree Separators-----------------
-
-        vector<pair<int, int>> result9;
-        double time9 = runLimited(8, t, result9);
-
-
-        if (time9 <= TIME_LIMIT) {
-            writer.write(points, result9, "Visualization/output/output_zero_degree" + file, r);
-        }
-
-        // -----------------Grid Clique Median Separators-----------------
-        vector<pair<int, int>> result10;
-        double time10 = runLimited(9, t, result10);
-
-
-        if (time10 <= TIME_LIMIT) {
-            writer.write(points, result10, "Visualization/output/output_grid_clique_median" + file, r);
+        // Everybody that is as fast as the best one counts as fastest (nobody if all are inf)
+        if (best <= TIME_LIMIT) {
+            for (int i = 0; i < m; i++) {
+                if (times[i] == best) fastestCount[i]++;
+            }
         }
 
         cout << endl << "==================== input_" << t << " ====================" << endl;
@@ -295,48 +271,35 @@ int main(int argc, char* argv[]) {
         cout << endl << "==== Time Comparison ====" << endl;
         cout << left << setw(22) << "Algorithm"
              << setw(12) << "Set size"
-             << "Time (ms)" << endl;
-        cout << string(46, '-') << endl;
+             << setw(14) << "Time (ms)"
+             << "Rec. calls" << endl;
+        cout << string(60, '-') << endl;
 
-        cout << left << setw(22) << "Basic Approach"
-             << setw(12) << result1.size()
-             << timeStr(time1) << endl;
+        for (int i = 0; i < m; i++) {
+            cout << left << setw(22) << algos[i].name
+                 << setw(12) << results[i].size()
+                 << setw(14) << timeStr(times[i])
+                 << (times[i] > TIME_LIMIT ? "inf" : to_string(calls[i])) << endl;
+        }
+    }
 
-        cout << left << setw(22) << "Basic Separators"
-             << setw(12) << result3.size()
-             << timeStr(time3) << endl;
+    // ---------------- Summary over all data sets ----------------
+    cout << endl << "==================== Summary ====================" << endl;
+    cout << "Data set: " << DATA_SET << ", number of inputs: " << numSets << endl;
+    cout << endl;
+        cout << left << setw(22) << "Algorithm"
+         << setw(12) << "Fastest"
+         << setw(16) << "Avg time (ms)"
+         << "Avg rec. calls" << endl;
+    cout << string(66, '-') << endl;
 
-        cout << left << setw(22) << "Median Separators"
-             << setw(12) << result2.size()
-             << timeStr(time2) << endl;
+    for (int i = 0; i < m; i++) {
+        double avg = totalTime[i] / numSets;
 
-        cout << left << setw(22) << "Degree Approach"
-             << setw(12) << result4.size()
-             << timeStr(time4) << endl;
-
-        cout << left << setw(22) << "Degree Separators"
-             << setw(12) << result5.size()
-             << timeStr(time5) << endl;
-
-         cout << left << setw(22) << "Degree Separators 2"
-             << setw(12) << result6.size()
-             << timeStr(time6) << endl;
-
-        cout << left << setw(22) << "Clique Median Sep."
-             << setw(12) << result7.size()
-             << timeStr(time7) << endl;
-
-         cout << left << setw(22) << "Cir-Cliq-Med Sep."
-             << setw(12) << result8.size()
-             << timeStr(time8) << endl;
-
-        cout << left << setw(22) << "Zero Degree Sep."
-             << setw(12) << result9.size()
-             << timeStr(time9) << endl;
-
-        cout << left << setw(22) << "Grid-Cliq-Med Sep."
-             << setw(12) << result10.size()
-             << timeStr(time10) << endl;
+        cout << left << setw(22) << algos[i].name
+             << setw(12) << (to_string(fastestCount[i]) + "/" + to_string(numSets))
+             << setw(16) << timeStr(avg)
+             << (totalCalls[i] == INF ? "inf" : to_string((long long)(totalCalls[i] / numSets))) << endl;
     }
 
     return 0;

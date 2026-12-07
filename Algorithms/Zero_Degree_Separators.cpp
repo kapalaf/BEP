@@ -37,24 +37,14 @@ vector<Pt> solve(const vector<Pt>& pts, int r) {
 
     vector<Pt> sep, left, right;
 
-    for (int i = 0; i < pts.size(); i++) {
-        const Pt& p = pts[i];
-        if (onSeparator(p, s, r)) {
-            sep.push_back(p);
-        }
-        else if (p.first < s) {
-            left.push_back(p);
-        }
-        else {
-            right.push_back(p);
-        }
-    }
+    partitionPoints(pts, s, r, sep, left, right);
 
     vector<Pt> best, chosen;
 
     Solver rec = [&](const vector<Pt>& v) { return solve(v, r); };
 
-    enumerate(singletons(sep), 0, chosen, left, right, best, r, rec, rec);
+    SepInfo info;
+    enumerate(singletons(sep), 0, chosen, left, right, best, r, rec, rec, info, 0, 0);
 
     return best;
 }

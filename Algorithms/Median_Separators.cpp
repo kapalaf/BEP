@@ -10,10 +10,6 @@ namespace {
 typedef pair<int, int> Pt;
 
 
-int median(const vector<Pt>& pts) {
-    return pts[pts.size() / 2].first;
-}
-
 vector<Pt> solve(const vector<Pt>& pts, int r);
 
 vector<Pt> solve(const vector<Pt>& pts, int r) {
@@ -23,23 +19,14 @@ vector<Pt> solve(const vector<Pt>& pts, int r) {
 
     vector<Pt> sep, left, right;
 
-    for (int i = 0; i < pts.size(); i++) {
-        if (onSeparator(pts[i], s, r)) {
-            sep.push_back(pts[i]);
-        }
-        else if (pts[i].first < s) {
-            left.push_back(pts[i]);
-        }
-        else {
-            right.push_back(pts[i]);
-        }
-    }
+    partitionPoints(pts, s, r, sep, left, right);
 
     vector<Pt> best, chosen;
 
     Solver rec = [&](const vector<Pt>& v) { return solve(v, r); };
 
-    enumerate(singletons(sep), 0, chosen, left, right, best, r, rec, rec);
+    SepInfo info;
+    enumerate(singletons(sep), 0, chosen, left, right, best, r, rec, rec, info, 0, 0);
 
     return best;
 }

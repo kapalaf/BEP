@@ -26,6 +26,8 @@ vector<vector<Pt>> buildCliques(const vector<Pt>& sep, int s, int r) {
         return cliques;
     }
 
+    r = 173 * r / 100;
+
     for (int i = 0; i < sep.size(); i++) {
         long long square = 2 * sep[i].second / r;
 
@@ -43,6 +45,8 @@ vector<vector<Pt>> buildCliques(const vector<Pt>& sep, int s, int r) {
 
     return cliques;
 }
+
+
 vector<Pt> solve(const vector<Pt>& pts, int r) {
     if (pts.empty()) return {};
 
@@ -50,25 +54,18 @@ vector<Pt> solve(const vector<Pt>& pts, int r) {
 
     vector<Pt> sep, left, right;
 
-    for (int i = 0; i < pts.size(); i++) {
-        if (onSeparator(pts[i], s, r)) {
-            sep.push_back(pts[i]);
-        }
-        else if (pts[i].first < s) {
-            left.push_back(pts[i]);
-        }
-        else {
-            right.push_back(pts[i]);
-        }
-    }
+    partitionPoints(pts, s, r, sep, left, right);
 
     vector<vector<Pt>> cliques = buildCliques(sep, s, r);
+
+    SepInfo info;
+    buildInfo(cliques, left, right, r, info);
 
     vector<Pt> best, chosen;
 
     Solver rec = [&](const vector<Pt>& v) { return solve(v, r); };
 
-    enumerate(cliques, 0, chosen, left, right, best, r, rec, rec);
+    enumerate(cliques, 0, chosen, left, right, best, r, rec, rec, info, 0, 0);
 
     return best;
 }

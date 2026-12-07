@@ -98,7 +98,8 @@ vector<Pt> solve(const vector<Pt>& pts, int r) {
 
     Solver rec = [&](const vector<Pt>& v) { return solve(v, r); };
 
-    enumerate(singletons(sep), 0, chosen, left, right, best, r, rec, rec);
+    SepInfo info;
+    enumerate(singletons(sep), 0, chosen, left, right, best, r, rec, rec, info, 0, 0);
 
     return best;
 }
