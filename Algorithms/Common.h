@@ -18,21 +18,33 @@ namespace Common {
     struct SepInfo {
         vector<Box> boxes;
         vector<char> touchL, touchR;
+        vector<vector<char>> hitL, hitR, freeD;
+        vector<int> isoDisk;          // per clique: index of an isolated disk, or -1
         vector<Pt> resL, resR;
         bool hasL = false, hasR = false;
     };
 
-    int median(const vector<Pt>& pts);
+    vector<Pt> removeIsolated(vector<vector<Pt>>& cliques, SepInfo& info);
+
     bool conflict(const Pt& a, const Pt& b, int r);
-    void sortByY(vector<Pt>& sep);
 
     void partitionPoints(const vector<Pt>& pts, int s, int r,
                          vector<Pt>& sep,
                          vector<Pt>& left,
                          vector<Pt>& right);
 
-    vector<vector<Pt>> singletons(const vector<Pt>& sep);
     bool conflictInRange(const Pt& p, const vector<Pt>& v, int r);
+    struct Split {
+        vector<Pt> sep, left, right;
+        int s;
+        bool vertical;           
+        bool horizontal=0;
+    };
+
+    Split verticalSplit(const vector<Pt>& pts, int s, int r);
+    Split horizontalSplit(const vector<Pt>& pts, int s, int r);
+
+    
 
 
 
@@ -42,9 +54,8 @@ namespace Common {
     void buildInfo(const vector<vector<Pt>>& cliques, const vector<Pt>& left,
                    const vector<Pt>& right, int r, SepInfo& info);
 
-    bool isFree(const Pt& p, const vector<vector<Pt>>& cliques, int idx,
-                   const vector<Pt>& left, const vector<Pt>& right, int r,
-                   const SepInfo& info);
+    bool boxFar(const Pt& p, const Box& b, int r); 
+
 
     void enumerate(const vector<vector<Pt>>& cliques, int idx,
                       vector<Pt>& chosen,
